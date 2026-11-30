@@ -31,10 +31,12 @@ def fmt_tokens(count: int | None) -> str:
 class SessionPane(QWidget):
     close_requested = Signal()
     status = Signal(str)
+    settings_changed = Signal()
 
-    def __init__(self, session, parent: QWidget | None = None) -> None:
+    def __init__(self, session, settings=None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.session = session
+        self.settings = settings
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -73,6 +75,15 @@ class SessionPane(QWidget):
 
         self.composer = Composer()
         self.composer.set_commands(session.commands)
+        from openpi.pi.agents import discover
+
+        self.agents = discover(getattr(session, "cwd", None))
+        favorites = list(settings.favorite_agents) if settings else []
+        current = getattr(session, "agent_path", "") or ""
+        self.composer.set_agents(self.agents, current, favorites)
+        self.composer.agent.setVisible(hasattr(session, "set_agent"))
+        self.composer.agent_chosen.connect(self._agent_chosen)
+        self.composer.agent_favorite.connect(self._agent_favorite)
         composer_wrap = QWidget()
         wrap_layout = QVBoxLayout(composer_wrap)
         wrap_layout.setContentsMargins(16, 6, 16, 12)
@@ -134,6 +145,30 @@ class SessionPane(QWidget):
 
     def apply_favorites(self, providers: list[str], models: list[str]) -> None:
         self.model.set_favorites(providers, models)
+
+    def apply_agent_favorites(self, favorites: list[str]) -> None:
+        self.composer.agent.set_favorites(favorites)
+
+    def _agent_chosen(self, path: str) -> None:
+        if not hasattr(self.session, "set_agent"):
+            self.status.emit("agents are set on the server for remote sessions")
+            return
+        if not self.session.set_agent(path or None):
+            self.status.emit("wait for the session to go idle before switching agents")
+            return
+        if self.settings is not None:
+            self.settings.last_agent = path
+        self.settings_changed.emit()
+        self.status.emit(f"agent: {self.composer.agent.text()}")
+
+    def _agent_favorite(self, name: str) -> None:
+        if self.settings is None:
+            return
+        if name in self.settings.favorite_agents:
+            self.settings.favorite_agents.remove(name)
+        else:
+            self.settings.favorite_agents.append(name)
+        self.settings_changed.emit()
 
     def _thinking_chosen(self, index: int) -> None:
         level = self.thinking.itemText(index)

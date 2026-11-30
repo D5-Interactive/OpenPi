@@ -23,8 +23,6 @@ from PySide6.QtWidgets import (
     QSplitter,
     QStackedWidget,
     QSystemTrayIcon,
-    QTreeWidget,
-    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -37,6 +35,7 @@ from openpi.server.client import RemoteClient, RemoteSession
 
 from . import theme
 from .pane import SessionPane
+from .sidebar import Sidebar
 from .settings import SettingsDialog
 from .tasks import run_async
 
@@ -72,6 +71,7 @@ class MainWindow(QMainWindow):
 
         self._streaming = 0
         self._tray = None
+        self._auto_collapsed = False
         self._setup_tray()
         self._apply_theme()
         self._load_projects(project)
@@ -106,11 +106,10 @@ class MainWindow(QMainWindow):
         layout.addLayout(header)
 
         layout.addWidget(self._section("Projects · Sessions"))
-        self.tree = QTreeWidget()
-        self.tree.setHeaderHidden(True)
-        self.tree.setIndentation(16)
-        self.tree.itemClicked.connect(self._tree_clicked)
-        layout.addWidget(self.tree, 1)
+        self.sidebar = Sidebar()
+        self.sidebar.project_clicked.connect(self._project_selected)
+        self.sidebar.session_clicked.connect(self._session_selected)
+        layout.addWidget(self.sidebar, 1)
 
         row = QHBoxLayout()
         add = QPushButton("+ folder")
@@ -177,44 +176,28 @@ class MainWindow(QMainWindow):
 
     def _fill_tree(self, rows: list[dict]) -> None:
         self._metas = rows
-        self.tree.clear()
         cwds = list(self.settings.projects)
         for row in rows:
             if row["cwd"] and row["cwd"] not in cwds:
                 cwds.append(row["cwd"])
-        for cwd in cwds:
-            project_item = QTreeWidgetItem(self.tree)
-            project_item.setText(0, f"📁 {Path(cwd).name if cwd else '(no folder)'}")
-            project_item.setToolTip(0, cwd or "")
-            project_item.setData(0, Qt.ItemDataRole.UserRole, ("project", cwd))
-            project_item.setExpanded(cwd == self._project)
-            for row in [r for r in rows if r["cwd"] == cwd]:
-                child = QTreeWidgetItem(project_item)
-                live = row["key"] in self._panes
-                mark = "●" if (live or row["busy"]) else "○"
-                child.setText(0, f"{mark} {row['title'][:48]}")
-                child.setToolTip(0, f"{row['cwd']}\n{row['preview'] or row['id']}")
-                child.setData(0, Qt.ItemDataRole.UserRole, ("session", row["key"]))
+        self.sidebar.set_rows(rows, cwds, self._project, set(self._panes))
         self._update_status()
 
-    def _tree_clicked(self, item: QTreeWidgetItem, _column: int) -> None:
-        data = item.data(0, Qt.ItemDataRole.UserRole)
-        if not data:
+    def _project_selected(self, cwd: str) -> None:
+        self._project = cwd
+        self.settings.last_project = cwd
+        config.save(self.settings, self.state_dir)
+        self.setWindowTitle(f"openpi — {cwd}")
+        self._refresh_sessions()
+
+    def _session_selected(self, key: str) -> None:
+        if key in self._panes:
+            self.stack.setCurrentWidget(self._panes[key])
+            self._panes[key].composer.focus()
             return
-        kind, value = data
-        if kind == "project":
-            self._project = value
-            self.settings.last_project = value
-            config.save(self.settings, self.state_dir)
-            self._refresh_sessions()
-        elif kind == "session":
-            if value in self._panes:
-                self.stack.setCurrentWidget(self._panes[value])
-                self._panes[value].composer.focus()
-                return
-            meta = next((m for m in self._metas if m["key"] == value), None)
-            if meta:
-                self._open(meta)
+        meta = next((m for m in self._metas if m["key"] == key), None)
+        if meta:
+            self._open(meta)
 
     # -- opening ---------------------------------------------------------
 
@@ -239,7 +222,8 @@ class MainWindow(QMainWindow):
             argv += ["--session", path]
         argv.append("--approve" if trusted else "--no-approve")
 
-        session = PiSession(argv, cwd=cwd, session_path=path, parent=self)
+        session = PiSession(argv, cwd=cwd, session_path=path,
+                            agent_path=self.settings.last_agent or None, parent=self)
         self._attach(session, key=path or f"new-{self._new_counter}", rekey_by_file=True)
 
     def _open_remote(self, meta: dict | None) -> None:
@@ -259,7 +243,8 @@ class MainWindow(QMainWindow):
         self._attach(session, key=key, rekey_by_file=False)
 
     def _attach(self, session, key: str, rekey_by_file: bool) -> None:
-        pane = SessionPane(session)
+        pane = SessionPane(session, settings=self.settings)
+        pane.settings_changed.connect(lambda: config.save(self.settings, self.state_dir))
         pane.status.connect(lambda message: self.statusBar().showMessage(message, 8000))
         pane.close_requested.connect(lambda: self._close_pane(pane))
         self._panes[key] = pane
@@ -322,7 +307,18 @@ class MainWindow(QMainWindow):
         for pane in self._panes.values():
             pane.transcript.rebuild(pane.session.transcript)
 
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        narrow = self.width() < 700
+        if narrow and self.rail.isVisible():
+            self.rail.setVisible(False)
+            self._auto_collapsed = True
+        elif not narrow and self._auto_collapsed and self.settings.sidebar_visible:
+            self.rail.setVisible(True)
+            self._auto_collapsed = False
+
     def _toggle_sidebar(self) -> None:
+        self._auto_collapsed = False
         self.settings.sidebar_visible = not self.settings.sidebar_visible
         config.save(self.settings, self.state_dir)
         self.rail.setVisible(self.settings.sidebar_visible)
@@ -337,6 +333,7 @@ class MainWindow(QMainWindow):
             for pane in self._panes.values():
                 pane.apply_favorites(self.settings.favorite_providers,
                                      self.settings.favorite_models)
+                pane.apply_agent_favorites(self.settings.favorite_agents)
 
     def _build_catalog(self) -> dict[str, list[str]]:
         catalog: dict[str, list[str]] = {}

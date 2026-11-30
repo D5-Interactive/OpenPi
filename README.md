@@ -76,6 +76,7 @@ Requires `pi` on `PATH` (tested against 1.5.2). Override with `OPENPI_PI_BINARY=
 - `/` autocomplete for skills, templates, and commands; tray notification when work settles.
 - Light/dark theme, Ctrl+/Ctrl-/Ctrl+0 zoom, and a hideable sidebar grouped by project.
 - A searchable model picker with pinned providers and models (no more off-screen stretching).
+- Agent files (markdown personas) picked from the composer, with favourites and a searchable menu.
 - Settings: appearance, favorites, and local-server autodetection (LM Studio, Ollama, vLLM,
   llama.cpp, Colibri) that writes pi's `models.json`.
 - Reach the same sessions from a browser or another desktop (`--connect`), including through a

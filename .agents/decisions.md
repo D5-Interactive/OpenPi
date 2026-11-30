@@ -140,3 +140,10 @@ selection, IME and long-text handling that make this app are Widgets' strengths.
 `QProxyStyle` for focus/metrics; custom paint only where it pays. A QML shell is a 4–6 week
 rewrite for a visual gain the token system gets most of the way to; `QQuickWidget` bridging is
 the fallback if a single component ever needs it.
+
+**28. Agents are markdown files appended to the system prompt (2026-11-30).**
+pi has no agent registry (OpenCode's `Build`/`Plan` do not exist there). openpi treats an "agent"
+as a markdown file (`~/.pi/agent/agents`, `~/.agents/agents`, then `<cwd>/.pi/agents`), and
+selecting one restarts the idle session's pi process with `--append-system-prompt <file>` while
+continuing from the session file. Favourites live in openpi settings; remote sessions are left to
+the server for now.

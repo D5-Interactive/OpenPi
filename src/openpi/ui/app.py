@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QApplication
 from openpi.server.client import RemoteClient
 
 from . import theme
+from .style import OpenPiStyle
 from .window import MainWindow
 
 
@@ -22,6 +23,7 @@ def launch(project: str | None = None, session_root: Path | None = None,
            token: str | None = None, tls_ca: str | None = None) -> int:
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName("openpi")
+    app.setStyle(OpenPiStyle(app.style()))
     theme.apply(app)
     remote = None
     if connect:

@@ -37,6 +37,8 @@ class Settings(msgspec.Struct):
     sidebar_visible: bool = True
     favorite_providers: list[str] = msgspec.field(default_factory=list)
     favorite_models: list[str] = msgspec.field(default_factory=list)
+    favorite_agents: list[str] = msgspec.field(default_factory=list)
+    last_agent: str = ""
 
 
 class Pairing(msgspec.Struct):

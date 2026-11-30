@@ -20,6 +20,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .agent_selector import AgentSelector
+
 _SLASH = re.compile(r"^/([\w:-]*)$")
 
 
@@ -46,6 +48,8 @@ class _Edit(QPlainTextEdit):
 class Composer(QWidget):
     submitted = Signal(str, object)   # message, images (list of {data, mimeType})
     abort_requested = Signal()
+    agent_chosen = Signal(str)
+    agent_favorite = Signal(str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -91,6 +95,10 @@ class Composer(QWidget):
         self.stop.clicked.connect(self.abort_requested)
         bar.addWidget(self.commands_button)
         bar.addWidget(self.attach_button)
+        self.agent = AgentSelector()
+        self.agent.agent_chosen.connect(self.agent_chosen)
+        self.agent.favorite_toggled.connect(self.agent_favorite)
+        bar.addWidget(self.agent)
         bar.addWidget(self.queue, 1)
         bar.addWidget(self.stop)
         bar.addWidget(self.send)
@@ -133,6 +141,9 @@ class Composer(QWidget):
 
     def set_commands(self, commands) -> None:
         self._commands = commands
+
+    def set_agents(self, agents, current_path: str, favorites: list[str]) -> None:
+        self.agent.set_agents(agents, current_path, favorites)
 
     # -- images ----------------------------------------------------------
 

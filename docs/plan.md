@@ -351,5 +351,10 @@ so zoom regenerates fonts *and* spacing/radius in one sheet, and the `outline: 0
 object names and dynamic properties (no inline colour literals); composer is a card; sidebar
 labels use token roles.
 
-**Next after tokens**: one component at a time (sidebar → transcript → composer), each checked
-offscreen at 360/720/1180 px and `QT_SCALE_FACTOR=1.5`, with a screenshot review.
+**Built since**: `ui/style.py` (QProxyStyle: transient scrollbars, splitter/scrollbar metrics),
+`ui/sidebar.py` (QTreeView + model + painted status-dot delegate, replacing the plain tree),
+narrow-width auto-collapse at 700 px, and `ui/agent_selector.py` (FAVORITES / AGENTS, search,
+check, star, Tab to cycle) wired into the composer.
+
+**Still open**: overlay scrollbar fade, motion/reduced-motion, recoloured Lucide icons, and the
+360 px reflow check (screenshots at 1180 px only so far).

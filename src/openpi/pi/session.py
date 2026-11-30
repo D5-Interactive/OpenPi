@@ -29,15 +29,13 @@ class PiSession(QObject):
     failed = Signal(str)
 
     def __init__(self, argv: list[str], cwd: str | None = None, session_path: str | None = None,
-                 parent: QObject | None = None) -> None:
+                 agent_path: str | None = None, parent: QObject | None = None) -> None:
         super().__init__(parent)
-        self.argv = argv
+        self.base_argv = list(argv)
+        self.agent_path = agent_path
         self.cwd = cwd
         self.session_path = session_path
-        self.process = PiProcess(argv, cwd, parent=self)
-        self.process.record.connect(self._on_record)
-        self.process.stderr_line.connect(self.failed)
-        self.process.exited.connect(self._on_exit)
+        self._spawn()
         self.transcript = Transcript()
         self.state = State()
         self.stats: SessionStats | None = None
@@ -50,10 +48,42 @@ class PiSession(QObject):
 
     # -- lifecycle -------------------------------------------------------
 
+    def _argv(self) -> list[str]:
+        argv = list(self.base_argv)
+        if self.agent_path:
+            argv += ["--append-system-prompt", self.agent_path]
+        return argv
+
+    def _spawn(self) -> None:
+        self.process = PiProcess(self._argv(), self.cwd, parent=self)
+        self.process.record.connect(self._on_record)
+        self.process.stderr_line.connect(self.failed)
+        self.process.exited.connect(self._on_exit)
+
+    def set_agent(self, agent_path: str | None) -> bool:
+        """Restart pi with an agent file appended. Only when the session is idle."""
+        if self.transcript.busy or not self._alive:
+            return False
+        self.agent_path = agent_path or None
+        if (self.state.session_file
+                and "--session" not in self.base_argv and "--session-id" not in self.base_argv):
+            self.base_argv += ["--session", self.state.session_file]
+        self.process.close()
+        self.transcript = Transcript()
+        self.state = State()
+        self.stats = None
+        self.ready_seen = False
+        self._backfilled = False
+        self._spawn()
+        self.start()
+        self.changed.emit()
+        self.state_changed.emit()
+        return True
+
     def start(self) -> None:
         self.process.start()
         if not self.process.wait_for_started():
-            self.failed.emit(f"could not start: {' '.join(self.argv)}")
+            self.failed.emit(f"could not start: {' '.join(self._argv())}")
             return
         self._alive = True
         self.refresh()

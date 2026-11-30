@@ -103,3 +103,42 @@ def test_settings_dialog_round_trips_theme_and_zoom(app):
     assert settings.zoom == 2
     dialog.deleteLater()
     app.processEvents()
+
+
+def test_agent_selector_groups_favorites_and_marks_current(app):
+    from openpi.pi.agents import Agent
+    from openpi.ui.agent_selector import AgentSelector
+
+    selector = AgentSelector()
+    agents = [Agent("Build", "/a/build.md"), Agent("Plan", "/a/plan.md"),
+              Agent("d5-dog", "/a/dog.md")]
+    selector.set_agents(agents, "/a/build.md", ["Plan"])
+    selector._toggle()
+    tree = selector._popup.tree
+    assert tree.topLevelItem(0).text(0) == "FAVORITES"
+    assert "Plan" in tree.topLevelItem(0).child(0).text(0)
+    assert tree.topLevelItem(0).child(0).text(1) == "★"
+    current = tree.topLevelItem(1).child(0).text(0)
+    assert "✓" in current and "Build" in current
+    selector._popup.hide()
+    selector.deleteLater()
+    app.processEvents()
+
+
+def test_sidebar_builds_project_and_session_rows(app):
+    from openpi.ui.sidebar import Sidebar
+
+    sidebar = Sidebar()
+    rows = [{"key": "s1", "title": "one", "cwd": "/p", "path": "p1", "preview": "",
+             "id": "s1", "busy": False}]
+    sidebar.set_rows(rows, ["/p"], "/p", {"s1"})
+    model = sidebar.model()
+    assert model.rowCount() == 1
+    project = model.index(0, 0)
+    assert model.rowCount(project) == 1
+    emitted = []
+    sidebar.session_clicked.connect(emitted.append)
+    sidebar._clicked(model.index(0, 0, project))
+    assert emitted == ["s1"]
+    sidebar.deleteLater()
+    app.processEvents()
