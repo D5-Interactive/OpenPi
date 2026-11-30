@@ -49,13 +49,15 @@ class Composer(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self.setObjectName("composerCard")
         self._commands = []
         self._images: list[dict] = []
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 6, 14, 10)
+        layout.setContentsMargins(12, 8, 12, 8)
         layout.setSpacing(6)
 
         self.edit = _Edit()
+        self.edit.setObjectName("composer")
         self.edit.setPlaceholderText("Ask pi…  Enter to send, Shift+Enter for a newline")
         self.edit.setFixedHeight(76)
         self.edit.submitted.connect(self._submit_or_accept)

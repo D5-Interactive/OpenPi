@@ -1,10 +1,12 @@
 """Transcript rendering.
 
 Blocks come from pi.transcript.Transcript. Widgets are keyed by block uid and updated in
-place, so streaming does not rebuild the page.
+place, so streaming does not rebuild the page. Styling comes from QSS object names
+(`userCard`, `toolCard`, `code`, `thinking`, `notice`) and dynamic properties, so no inline
+colour literals live here and a theme/zoom change restyles cleanly.
 
 shortcut: only the newest MAX_BLOCKS blocks are rendered. Older ones come back through the
-session tree (M2) rather than a "load earlier" button.
+session tree (M3) rather than a "load earlier" button.
 """
 
 from __future__ import annotations
@@ -20,15 +22,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from . import theme
 from .markdown import render_markdown
 
 MAX_BLOCKS = 200
 
 ROLE_LABELS = {"user": "you", "text": "assistant", "thinking": "thinking"}
-STATUS = {
-    "tool": ("running", theme.WARN),
-}
+
+
+def _set_state(widget: QWidget, state: str) -> None:
+    widget.setProperty("state", state)
+    widget.style().unpolish(widget)
+    widget.style().polish(widget)
 
 
 class BlockWidget(QFrame):
@@ -44,7 +48,7 @@ class BlockWidget(QFrame):
         elif block.kind == "notice":
             self.setObjectName("notice")
         elif block.kind in ("tool", "bash"):
-            self.setObjectName("card")
+            self.setObjectName("toolCard")
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(10, 7, 10, 7)
@@ -53,17 +57,13 @@ class BlockWidget(QFrame):
         self.header = QHBoxLayout()
         self.header.setSpacing(8)
         self.title = QLabel()
-        self.title.setObjectName("role" if block.kind in ("user", "text", "thinking") else "muted")
-        if block.kind in ("tool", "bash"):
-            self.title.setStyleSheet(f"font-family:{theme.MONO}; color:{theme.ACCENT};")
-        elif block.kind == "notice":
-            self.title.setStyleSheet(f"color:{theme.DIM}; font-size:11px;")
+        self.title.setObjectName("role" if block.kind in ("user", "text", "thinking") else "")
+        if block.kind == "tool":
+            self.title.setObjectName("toolName")
         self.summary = QLabel()
-        self.summary.setObjectName("muted")
-        if block.kind in ("tool", "bash"):
-            self.summary.setStyleSheet(f"font-family:{theme.MONO}; font-size:11px;")
+        self.summary.setObjectName("toolPath" if block.kind in ("tool", "bash") else "muted")
         self.status = QLabel()
-        self.status.setObjectName("muted")
+        self.status.setObjectName("toolPath")
         self.header.addWidget(self.title)
         self.header.addWidget(self.summary, 1)
         self.header.addWidget(self.status)
@@ -81,23 +81,17 @@ class BlockWidget(QFrame):
             | Qt.TextInteractionFlag.TextSelectableByKeyboard
         )
         if block.kind == "notice":
-            self.text.setStyleSheet(f"color:{theme.DIM}; font-size:11px;")
+            self.text.setObjectName("notice")
+        if block.kind == "thinking":
+            self.text.setObjectName("thinking")
         outer.addWidget(self.text)
 
         self.detail = QLabel()
         self.detail.setWordWrap(True)
-        self.detail.setStyleSheet(
-            f"font-family:{theme.MONO}; font-size:11.5px; color:{theme.CODE_FG};"
-            f"background:{theme.CODE_BG}; border-radius:6px; padding:8px;"
-        )
+        self.detail.setObjectName("code")
         self.detail.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.detail.setVisible(False)
         outer.addWidget(self.detail)
-
-        if block.kind == "thinking":
-            self.text.setStyleSheet(f"color:{theme.DIM}; font-style:italic; font-size:12px;")
-        if block.kind == "user":
-            self.text.setStyleSheet(f"color:{theme.TEXT};")
 
     def _toggle_detail(self) -> None:
         self._detail_visible = not self._detail_visible
@@ -126,16 +120,16 @@ class BlockWidget(QFrame):
             self.detail.setText(detail)
             if not block.result and not block.args:
                 self.status.setText("running")
-                self.status.setStyleSheet(f"color:{theme.WARN};")
+                _set_state(self.status, "warn")
             elif block.is_error:
                 self.status.setText("✗ error")
-                self.status.setStyleSheet(f"color:{theme.ERR};")
+                _set_state(self.status, "error")
             elif block.duration_ms is not None:
                 self.status.setText(f"✓ {block.duration_ms} ms")
-                self.status.setStyleSheet(f"color:{theme.OK};")
+                _set_state(self.status, "ok")
             else:
                 self.status.setText("done")
-                self.status.setStyleSheet(f"color:{theme.OK};")
+                _set_state(self.status, "ok")
             return
 
         self.title.setText(ROLE_LABELS.get(block.kind, ""))
@@ -148,7 +142,7 @@ class BlockWidget(QFrame):
             self.text.setTextFormat(Qt.TextFormat.RichText)
             self.text.setText(render_markdown(block.text))
         if block.kind == "notice" and block.is_error:
-            self.text.setStyleSheet(f"color:{theme.ERR}; font-size:11px;")
+            _set_state(self.text, "error")
             self.title.setText("")
 
 
@@ -159,8 +153,8 @@ class TranscriptView(QScrollArea):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._inner = QWidget()
         self._layout = QVBoxLayout(self._inner)
-        self._layout.setContentsMargins(14, 10, 14, 10)
-        self._layout.setSpacing(6)
+        self._layout.setContentsMargins(18, 14, 18, 14)
+        self._layout.setSpacing(8)
         self._layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         self._widgets: dict[str, BlockWidget] = {}
         self._order: list[str] = []
@@ -177,7 +171,7 @@ class TranscriptView(QScrollArea):
         return bar.value() >= bar.maximum() - 48
 
     def rebuild(self, transcript) -> None:
-        """Drop and recreate every widget so inline theme colors are re-read (theme switch)."""
+        """Drop and recreate every widget so inline theme colours are re-read (theme switch)."""
         for uid in list(self._widgets):
             widget = self._widgets.pop(uid)
             self._layout.removeWidget(widget)

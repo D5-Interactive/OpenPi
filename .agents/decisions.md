@@ -132,3 +132,11 @@ preferences, so they stay out of `models.json`/`settings.json` under `~/.pi/agen
 `pi/providers.py` detects running local servers and, on save, merges an OpenAI-compatible
 endpoint into `~/.pi/agent/models.json` — the one file pi documents for user-managed compatible
 endpoints. Sessions, catalogs, and pi's own `settings.json` remain read-only to openpi.
+
+**27. Widgets + a token design system, not a QML rewrite (2026-11-30).**
+Qt 6.12 calls style sheets a prototyping tool and production a `QStyle` subclass; the transcript,
+selection, IME and long-text handling that make this app are Widgets' strengths. So: one
+`tokens.py` (spacing/type/radius/elevation/colour) emits a single sheet, plus a small
+`QProxyStyle` for focus/metrics; custom paint only where it pays. A QML shell is a 4–6 week
+rewrite for a visual gain the token system gets most of the way to; `QQuickWidget` bridging is
+the fallback if a single component ever needs it.

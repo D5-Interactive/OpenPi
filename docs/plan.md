@@ -315,3 +315,41 @@ Still open, in rough order:
 4. **Session search/filter** in the sidebar tree.
 5. **Browser client parity** — bring the web UI's palette and controls in line with the desktop
    (it is still dark-only).
+
+## 8. UI redesign: a real design system
+
+Findings and sources: [`docs/research/qt6-ui-ux.md`](research/qt6-ui-ux.md). Decision: stay on
+Widgets, build a token-driven design system; no QML rewrite (see `decisions.md` #27).
+
+What is actually wrong today: 17 inline `setStyleSheet` calls and 37 hardcoded margins/widths, a
+global `font-size: 13px` that defeats Ctrl+/- zoom, `* { outline: 0 }` that erased every focus
+ring, and no shared spacing/type/elevation vocabulary. That is why it reads as inconsistent
+rather than designed.
+
+**Tokens** (`ui/tokens.py`, one schema, two palettes):
+- spacing 4/8/12/16/24/32; row 28 compact / 34 comfortable; chat block padding 10×12
+- type 11/12/13/15/18/22 pt, weights 400/500/600, line-height 1.45, mono 12
+- radii 6 control / 8 row / 10 card / 14 popover; 1 px border; Hover raises surface; selection is
+  a 12 % accent tint + 2 px marker, not a full accent fill
+- elevation: flat, border, popover `0 8 24 rgba(0,0,0,.28)`, dialog
+- semantic ramps: neutral, accent, success/warning/danger, diff add/del, all ≥ 4.5:1
+- `qss(tokens, zoom)` emits one sheet; zoom multiplies font *and* spacing/radius
+
+**Modules to build** (incremental, each shippable):
+1. `ui/tokens.py` — tokens + `qss(tokens, zoom)`; replaces `theme.py` internals.
+2. `ui/style.py` — `OpenPiStyle(QProxyStyle)`: focus rect, splitter/scrollbar metrics, row height,
+   `SH_ScrollBar_Transient`.
+3. `ui/sidebar.py` — `QTreeView` + model + delegate (two-line rows, status dot, keyboard, hover).
+4. `ui/transcript.py` — token-built message frames, hover actions (copy/retry), no inline styles.
+5. `ui/scroll.py`, `ui/motion.py`, `ui/icons.py` — overlay scrollbar + `ScrollPerPixel`; one easing
+   table honouring reduced motion; recoloured Lucide SVGs cached by `(name, colour, dpr)`.
+6. `ui/layout.py` — sidebar collapse, header/composer reflow at 360/720/1180 px.
+
+**Done now**: `ui/tokens.py` (one schema, two palettes, `qss(tokens)`), `theme.py` rebuilt on it
+so zoom regenerates fonts *and* spacing/radius in one sheet, and the `outline: 0` blanket,
+`font-size: 13px`, and 6 px splitter fixes. Transcript/tool/notice/user styling moved to QSS
+object names and dynamic properties (no inline colour literals); composer is a card; sidebar
+labels use token roles.
+
+**Next after tokens**: one component at a time (sidebar → transcript → composer), each checked
+offscreen at 360/720/1180 px and `QT_SCALE_FACTOR=1.5`, with a screenshot review.

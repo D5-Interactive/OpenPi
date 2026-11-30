@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
@@ -14,7 +14,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from . import theme
 from .composer import Composer
 from .dialogs import handle_ui_request
 from .model_selector import ModelSelector
@@ -44,7 +43,7 @@ class SessionPane(QWidget):
         header.setContentsMargins(14, 8, 14, 6)
         header.setSpacing(8)
         self.name = QLabel()
-        self.name.setStyleSheet("font-weight:600; font-size:14px;")
+        self.name.setObjectName("title")
         self.rename_button = QPushButton("✎")
         self.rename_button.setFixedWidth(28)
         self.rename_button.setToolTip("Rename session")
@@ -74,7 +73,11 @@ class SessionPane(QWidget):
 
         self.composer = Composer()
         self.composer.set_commands(session.commands)
-        layout.addWidget(self.composer)
+        composer_wrap = QWidget()
+        wrap_layout = QVBoxLayout(composer_wrap)
+        wrap_layout.setContentsMargins(16, 6, 16, 12)
+        wrap_layout.addWidget(self.composer)
+        layout.addWidget(composer_wrap)
 
         footer = QHBoxLayout()
         footer.setContentsMargins(14, 0, 14, 8)
@@ -175,11 +178,10 @@ class SessionPane(QWidget):
             usage = stats.context_usage
             percent = int(usage.percent or 0)
             self.context_bar.setValue(percent)
-            self.context_bar.setStyleSheet(
-                f"QProgressBar::chunk {{ background: "
-                f"{theme.OK if percent < 60 else theme.WARN if percent < 85 else theme.ERR};"
-                " border-radius:3px; }"
-            )
+            state = "ok" if percent < 60 else "warn" if percent < 85 else "error"
+            self.context_bar.setProperty("state", state)
+            self.context_bar.style().unpolish(self.context_bar)
+            self.context_bar.style().polish(self.context_bar)
             self.context.setText(f"{fmt_tokens(usage.tokens)} / {fmt_tokens(usage.contextWindow)}"
                                  f" · {percent}%")
             self.cost.setText(f"${stats.cost:.2f}")

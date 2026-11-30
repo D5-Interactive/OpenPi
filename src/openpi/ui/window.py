@@ -94,7 +94,7 @@ class MainWindow(QMainWindow):
         self.hide_button.setToolTip("Hide sidebar (Ctrl+B)")
         self.hide_button.clicked.connect(self._toggle_sidebar)
         title = QLabel("openpi")
-        title.setStyleSheet("font-weight:700; font-size:14px;")
+        title.setObjectName("brand")
         self.settings_button = QPushButton("⚙")
         self.settings_button.setObjectName("flat")
         self.settings_button.setFixedWidth(30)
@@ -130,8 +130,7 @@ class MainWindow(QMainWindow):
     @staticmethod
     def _section(text: str) -> QLabel:
         label = QLabel(text.upper())
-        label.setObjectName("muted")
-        label.setStyleSheet("font-size:10px; letter-spacing:1px; padding:6px 2px 2px;")
+        label.setObjectName("section")
         return label
 
     def _placeholder(self) -> QWidget:
@@ -319,8 +318,7 @@ class MainWindow(QMainWindow):
 
     def _apply_theme(self) -> None:
         app = QApplication.instance()
-        theme.apply(app, self.settings.theme)
-        theme.apply_zoom(app, self.settings.zoom)
+        theme.apply(app, self.settings.theme, self.settings.zoom)
         for pane in self._panes.values():
             pane.transcript.rebuild(pane.session.transcript)
 
@@ -354,6 +352,8 @@ class MainWindow(QMainWindow):
         self.settings.zoom = level
         config.save(self.settings, self.state_dir)
         theme.apply_zoom(QApplication.instance(), level)
+        for pane in self._panes.values():
+            pane.transcript.rebuild(pane.session.transcript)
 
     def keyPressEvent(self, event) -> None:
         ctrl = event.modifiers() & Qt.KeyboardModifier.ControlModifier
