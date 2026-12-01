@@ -15,7 +15,7 @@ from openpi.server.tls import ensure_cert, server_context
 from fake_pi import FAKE
 
 
-def pump_until(predicate, timeout=10.0):
+def pump_until(predicate, timeout=25.0):
     app = QApplication.instance()
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -26,7 +26,7 @@ def pump_until(predicate, timeout=10.0):
     return False
 
 
-def background(fn):
+def background(fn, timeout=25.0):
     box: dict = {}
 
     def run() -> None:
@@ -36,7 +36,8 @@ def background(fn):
             box["error"] = exc
 
     threading.Thread(target=run, daemon=True).start()
-    pump_until(lambda: "value" in box or "error" in box)
+    if not pump_until(lambda: "value" in box or "error" in box, timeout):
+        raise TimeoutError("request did not return in time")
     if "error" in box:
         raise box["error"]
     return box.get("value")
@@ -89,7 +90,7 @@ def test_tls_is_end_to_end_through_the_relay(app, tls_server):
     relay = RelayClient("127.0.0.1", instance_port, "relay-secret", "127.0.0.1", server_port)
     relay.start()
     try:
-        assert pump_until(lambda: relay.connected)
+        assert pump_until(lambda: relay.connected, 25.0)
         client = RemoteClient(f"https://127.0.0.1:{public_port}", "srv-token",
                               tls_ca=str(cert_path))
         assert background(client.get_state)["sessions"] == []

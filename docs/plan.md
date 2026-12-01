@@ -356,5 +356,9 @@ labels use token roles.
 narrow-width auto-collapse at 700 px, and `ui/agent_selector.py` (FAVORITES / AGENTS, search,
 check, star, Tab to cycle) wired into the composer.
 
-**Still open**: overlay scrollbar fade, motion/reduced-motion, recoloured Lucide icons, and the
-360 px reflow check (screenshots at 1180 px only so far).
+**Also built**: `ui/icons.py` (Lucide, ISC — recoloured per theme at the device pixel ratio,
+cached; used in the sidebar, header, composer and agent picker) and `ui/motion.py` (150 ms fades
+that become no-ops under `MotionPreference.ReducedMotion`, wired into the model/agent popups).
+
+**Still open**: a true overlay-scrollbar fade (the transient hint is set), the 360 px reflow
+check (screenshots at 1180 px only so far), and the optional StyleKit spike.

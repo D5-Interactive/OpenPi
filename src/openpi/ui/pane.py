@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QSize, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from .composer import Composer
+from .icons import themed
 from .dialogs import handle_ui_request
 from .model_selector import ModelSelector
 from .transcript import TranscriptView
@@ -46,7 +47,9 @@ class SessionPane(QWidget):
         header.setSpacing(8)
         self.name = QLabel()
         self.name.setObjectName("title")
-        self.rename_button = QPushButton("✎")
+        self.rename_button = QPushButton()
+        self.rename_button.setIcon(themed("pencil"))
+        self.rename_button.setIconSize(QSize(16, 16))
         self.rename_button.setFixedWidth(28)
         self.rename_button.setToolTip("Rename session")
         self.rename_button.clicked.connect(self._rename)
@@ -58,7 +61,9 @@ class SessionPane(QWidget):
         self.thinking.activated.connect(self._thinking_chosen)
         self.state_label = QLabel()
         self.state_label.setObjectName("muted")
-        close = QPushButton("✕")
+        close = QPushButton()
+        close.setIcon(themed("x"))
+        close.setIconSize(QSize(16, 16))
         close.setFixedWidth(28)
         close.setToolTip("Close session (pi keeps the transcript on disk)")
         close.clicked.connect(self.close_requested)

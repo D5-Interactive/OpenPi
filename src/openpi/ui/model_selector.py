@@ -20,6 +20,8 @@ from PySide6.QtWidgets import (
 
 from openpi.protocol.records import Model
 
+from . import motion
+
 
 class _Popup(QWidget):
     def __init__(self, selector: "ModelSelector") -> None:
@@ -125,6 +127,7 @@ class ModelSelector(QPushButton):
         self._popup.resize(max(300, self.width()), height)
         self._popup.move(point)
         self._popup.show()
+        motion.fade_in(self._popup)
         self._popup.search.setFocus()
 
     def _chosen(self, item: QTreeWidgetItem, _column: int) -> None:

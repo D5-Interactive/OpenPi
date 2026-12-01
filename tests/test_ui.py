@@ -142,3 +142,24 @@ def test_sidebar_builds_project_and_session_rows(app):
     assert emitted == ["s1"]
     sidebar.deleteLater()
     app.processEvents()
+
+
+def test_icons_render_non_empty_and_follow_theme(app):
+    from PySide6.QtGui import QImage
+
+    from openpi.ui import icons, theme
+
+    theme.apply(app, "dark")
+    pixmap = icons._render("menu", theme.DIM, 18, 2.0)
+    image = pixmap.toImage()
+    opaque = sum(1 for y in range(image.height()) for x in range(image.width())
+                 if image.pixelColor(x, y).alpha() > 0)
+    assert opaque > 0
+    assert not icons.themed("settings").isNull()
+    assert icons.icon("does-not-exist", "#fff").isNull()
+
+
+def test_reduced_motion_is_a_bool(app):
+    from openpi.ui.motion import reduced_motion
+
+    assert isinstance(reduced_motion(), bool)

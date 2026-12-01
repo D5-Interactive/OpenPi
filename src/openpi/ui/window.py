@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -34,6 +34,7 @@ from openpi.pi.session import PiSession
 from openpi.server.client import RemoteClient, RemoteSession
 
 from . import theme
+from .icons import themed
 from .pane import SessionPane
 from .sidebar import Sidebar
 from .settings import SettingsDialog
@@ -88,15 +89,19 @@ class MainWindow(QMainWindow):
         layout.setSpacing(6)
 
         header = QHBoxLayout()
-        self.hide_button = QPushButton("☰")
+        self.hide_button = QPushButton()
         self.hide_button.setObjectName("flat")
+        self.hide_button.setIcon(themed("panel-left"))
+        self.hide_button.setIconSize(QSize(18, 18))
         self.hide_button.setFixedWidth(30)
         self.hide_button.setToolTip("Hide sidebar (Ctrl+B)")
         self.hide_button.clicked.connect(self._toggle_sidebar)
         title = QLabel("openpi")
         title.setObjectName("brand")
-        self.settings_button = QPushButton("⚙")
+        self.settings_button = QPushButton()
         self.settings_button.setObjectName("flat")
+        self.settings_button.setIcon(themed("settings"))
+        self.settings_button.setIconSize(QSize(18, 18))
         self.settings_button.setFixedWidth(30)
         self.settings_button.setToolTip("Settings")
         self.settings_button.clicked.connect(self._open_settings)

@@ -5,7 +5,7 @@ import mimetypes
 import re
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QKeyEvent, QTextCursor
 from PySide6.QtWidgets import (
     QFileDialog,
@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from .agent_selector import AgentSelector
+from .icons import themed
 
 _SLASH = re.compile(r"^/([\w:-]*)$")
 
@@ -76,11 +77,15 @@ class Composer(QWidget):
 
         bar = QHBoxLayout()
         bar.setSpacing(6)
-        self.commands_button = QPushButton("/")
+        self.commands_button = QPushButton()
+        self.commands_button.setIcon(themed("slash"))
+        self.commands_button.setIconSize(QSize(16, 16))
         self.commands_button.setToolTip("Insert a skill, template, or extension command")
         self.commands_button.setFixedWidth(30)
         self.commands_button.clicked.connect(self._show_commands)
-        self.attach_button = QPushButton("🖼")
+        self.attach_button = QPushButton()
+        self.attach_button.setIcon(themed("image"))
+        self.attach_button.setIconSize(QSize(16, 16))
         self.attach_button.setToolTip("Attach images")
         self.attach_button.setFixedWidth(30)
         self.attach_button.clicked.connect(self._attach_images)
@@ -96,6 +101,8 @@ class Composer(QWidget):
         bar.addWidget(self.commands_button)
         bar.addWidget(self.attach_button)
         self.agent = AgentSelector()
+        self.agent.setIcon(themed("bot"))
+        self.agent.setIconSize(QSize(16, 16))
         self.agent.agent_chosen.connect(self.agent_chosen)
         self.agent.favorite_toggled.connect(self.agent_favorite)
         bar.addWidget(self.agent)

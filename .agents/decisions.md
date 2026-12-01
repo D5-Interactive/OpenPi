@@ -147,3 +147,9 @@ as a markdown file (`~/.pi/agent/agents`, `~/.agents/agents`, then `<cwd>/.pi/ag
 selecting one restarts the idle session's pi process with `--append-system-prompt <file>` while
 continuing from the session file. Favourites live in openpi settings; remote sessions are left to
 the server for now.
+
+**29. Lucide icons, recoloured at render time (2026-11-30).**
+SVGs are vendored in `src/openpi/ui/icons/` (ISC, license file alongside). `ui/icons.py`
+substitutes `currentColor` and renders at the device pixel ratio, caching by
+`(name, colour, size, dpr)`, so icons follow the theme and stay sharp on HiDPI without an icon
+font. Motion is one 150 ms fade that is skipped when the OS reports reduced motion.

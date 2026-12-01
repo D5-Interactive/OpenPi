@@ -21,6 +21,8 @@ from PySide6.QtWidgets import (
 
 from openpi.pi.agents import Agent
 
+from . import motion
+
 
 class _Popup(QWidget):
     def __init__(self, selector: "AgentSelector") -> None:
@@ -153,6 +155,7 @@ class AgentSelector(QPushButton):
         self._popup.resize(max(300, self.width() + 160), min(self._popup.height(), 420))
         self._popup.move(point.x(), point.y() - self._popup.height())
         self._popup.show()
+        motion.fade_in(self._popup)
         self._popup.search.setFocus()
 
     def _clicked(self, item: QTreeWidgetItem, column: int) -> None:

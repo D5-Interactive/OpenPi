@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import theme
+from .icons import themed
 
 ROLE_KIND = int(Qt.ItemDataRole.UserRole) + 1
 ROLE_VALUE = int(Qt.ItemDataRole.UserRole) + 2
@@ -81,7 +82,8 @@ class Sidebar(QTreeView):
         self._model.clear()
         root = self._model.invisibleRootItem()
         for cwd in projects:
-            project = QStandardItem(f"📁  {Path(cwd).name if cwd else '(no folder)'}")
+            project = QStandardItem(Path(cwd).name if cwd else "(no folder)")
+            project.setIcon(themed("folder"))
             project.setData("project", ROLE_KIND)
             project.setData(cwd, ROLE_VALUE)
             project.setEditable(False)
